@@ -1,0 +1,84 @@
+CREATE TABLE usuarios (
+    id BIGSERIAL PRIMARY KEY,
+    nombre VARCHAR(80) NOT NULL,
+    apellido VARCHAR(80) NOT NULL,
+    email VARCHAR(150) NOT NULL,
+    fecha_nacimiento DATE NOT NULL,
+    CONSTRAINT uk_usuario_email UNIQUE (email)
+);
+
+CREATE TABLE libros (
+    id BIGSERIAL PRIMARY KEY,
+    titulo VARCHAR(180) NOT NULL,
+    isbn VARCHAR(20) NOT NULL,
+    edicion VARCHAR(50) NOT NULL,
+    fecha_publicacion DATE NOT NULL,
+    autor VARCHAR(150) NOT NULL,
+    CONSTRAINT uk_libro_isbn UNIQUE (isbn)
+);
+
+CREATE TABLE ejemplares (
+    id BIGSERIAL PRIMARY KEY,
+    codigo_inventario VARCHAR(60) NOT NULL,
+    habilitado BOOLEAN NOT NULL DEFAULT TRUE,
+    libro_id BIGINT NOT NULL,
+    CONSTRAINT uk_ejemplar_codigo UNIQUE (codigo_inventario),
+    CONSTRAINT fk_ejemplar_libro
+        FOREIGN KEY (libro_id) REFERENCES libros(id)
+);
+
+CREATE TABLE prestamos (
+    id BIGSERIAL PRIMARY KEY,
+    fecha_prestamo DATE NOT NULL,
+    fecha_devolucion DATE NOT NULL,
+    fecha_devolucion_real DATE,
+    estado_prestamo VARCHAR(20) NOT NULL,
+    usuario_id BIGINT NOT NULL,
+    libro_id BIGINT NOT NULL,
+    ejemplar_id BIGINT NOT NULL,
+    CONSTRAINT fk_prestamo_usuario
+        FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
+    CONSTRAINT fk_prestamo_libro
+        FOREIGN KEY (libro_id) REFERENCES libros(id),
+    CONSTRAINT fk_prestamo_ejemplar
+        FOREIGN KEY (ejemplar_id) REFERENCES ejemplares(id),
+    CONSTRAINT ck_prestamo_fechas
+        CHECK (fecha_devolucion >= fecha_prestamo),
+    CONSTRAINT ck_prestamo_estado
+        CHECK (estado_prestamo IN ('PROGRAMADO', 'ACTIVO', 'VENCIDO', 'FINALIZADO'))
+);
+
+CREATE INDEX idx_prestamo_usuario ON prestamos(usuario_id);
+CREATE INDEX idx_prestamo_libro ON prestamos(libro_id);
+CREATE INDEX idx_prestamo_ejemplar ON prestamos(ejemplar_id);
+CREATE INDEX idx_prestamo_estado ON prestamos(estado_prestamo);
+
+INSERT INTO usuarios (nombre, apellido, email, fecha_nacimiento) VALUES
+('Ana', 'Torres', 'ana.torres@example.com', '1998-04-12'),
+('Carlos', 'Mendoza', 'carlos.mendoza@example.com', '1995-09-03'),
+('Laura', 'Ramírez', 'laura.ramirez@example.com', '2001-02-20');
+
+INSERT INTO libros (titulo, isbn, edicion, fecha_publicacion, autor) VALUES
+('Cien años de soledad', '9780307474728', '1', '1967-05-30', 'Gabriel García Márquez'),
+('El principito', '9780156012195', '2', '1943-04-06', 'Antoine de Saint-Exupéry'),
+('Clean Code', '9780132350884', '1', '2008-08-01', 'Robert C. Martin');
+
+INSERT INTO ejemplares (codigo_inventario, habilitado, libro_id) VALUES
+('CAS-001', TRUE, 1),
+('CAS-002', TRUE, 1),
+('PRI-001', TRUE, 2),
+('PRI-002', TRUE, 2),
+('CC-001', TRUE, 3),
+('CC-002', TRUE, 3);
+
+INSERT INTO prestamos (
+    fecha_prestamo,
+    fecha_devolucion,
+    fecha_devolucion_real,
+    estado_prestamo,
+    usuario_id,
+    libro_id,
+    ejemplar_id
+) VALUES
+(CURRENT_DATE - 1, CURRENT_DATE + 14, NULL, 'ACTIVO', 1, 1, 1),
+(CURRENT_DATE - 30, CURRENT_DATE - 15, CURRENT_DATE - 14, 'FINALIZADO', 2, 2, 3);
